@@ -47,6 +47,9 @@ class SpeechClient(
     @Volatile private var audioThread: Thread? = null
     @Volatile private var running = false
     @Volatile private var state = State.IDLE
+    @Volatile private var speechActive = false
+    @Volatile private var speechEnded = false
+    @Volatile private var heardSound = false
 
     private val stopTimeoutRunnable = Runnable {
         if (state == State.STOPPING) {
@@ -80,6 +83,9 @@ class SpeechClient(
             }
 
             state = State.CONNECTING
+            speechActive = false
+            speechEnded = false
+            heardSound = false
             listener.onStatus("Connecting")
             listener.onInterim("")
 
@@ -164,18 +170,24 @@ class SpeechClient(
             if (state != State.RECORDING) return@post
             state = State.STOPPING
             stopAudio()
-            listener.onStatus("Finishing")
-
             val ws = webSocket
             if (ws == null) {
                 finishStop("Idle")
                 return@post
             }
-
+            val hadSpeech = speechActive || speechEnded
+            val hadSound = heardSound
+            if (!hadSpeech && !hadSound) {
+                // Nothing was spoken: close immediately instead of waiting for a final.
+                finishStop("Idle")
+                return@post
+            }
+            listener.onStatus("Finishing")
             // Send 1 second of silence in two max-size frames so the VAD closes the utterance.
             ws.send(silenceFrame)
             ws.send(silenceFrame)
-            mainHandler.postDelayed(stopTimeoutRunnable, 8000)
+            val timeout = if (hadSpeech) 8000L else 6000L
+            mainHandler.postDelayed(stopTimeoutRunnable, timeout)
         }
     }
 
@@ -187,6 +199,9 @@ class SpeechClient(
             stopAudio()
             mainHandler.removeCallbacks(stopTimeoutRunnable)
             state = State.IDLE
+            speechActive = false
+            speechEnded = false
+            heardSound = false
             ws?.close(1000, "cancel")
             listener.onRecordingChanged(false)
             listener.onInterim("")
@@ -210,6 +225,8 @@ class SpeechClient(
                 if (state == State.RECORDING) listener.onStatus("Listening")
             }
             "speech_start" -> {
+                speechActive = true
+                speechEnded = false
                 if (state == State.RECORDING) listener.onStatus("Listening")
             }
             "interim" -> {
@@ -217,10 +234,14 @@ class SpeechClient(
                 if (t.isNotBlank()) listener.onInterim(t)
             }
             "speech_end" -> {
+                speechEnded = true
                 if (state == State.RECORDING) listener.onStatus("Finishing")
             }
             "final" -> {
                 val t = event.optString("text").trim()
+                speechActive = false
+                speechEnded = false
+                heardSound = false
                 listener.onInterim("")
                 if (t.isNotEmpty()) listener.onFinal(t)
                 if (state == State.STOPPING) {
@@ -250,6 +271,9 @@ class SpeechClient(
         stopAudio()
         mainHandler.removeCallbacks(stopTimeoutRunnable)
         state = State.IDLE
+        speechActive = false
+        speechEnded = false
+        heardSound = false
         ws?.close(1000, "error")
         listener.onRecordingChanged(false)
         listener.onInterim("")
@@ -263,6 +287,9 @@ class SpeechClient(
         webSocket = null
         stopAudio()
         state = State.IDLE
+        speechActive = false
+        speechEnded = false
+        heardSound = false
         ws?.close(1000, "done")
         listener.onRecordingChanged(false)
         listener.onInterim("")
@@ -315,6 +342,7 @@ class SpeechClient(
                 while (running) {
                     val n = record.read(buf, 0, buf.size)
                     if (n > 0) {
+                        if (!heardSound && frameHasSound(buf, n)) heardSound = true
                         val data = if (n == buf.size) buf.copyOf() else buf.copyOf(n)
                         ws.send(data.toByteString())
                     } else if (n < 0) {
@@ -351,8 +379,19 @@ class SpeechClient(
         audioThread = null
     }
 
+    private fun frameHasSound(data: ByteArray, length: Int): Boolean {
+        var i = 0
+        while (i + 1 < length) {
+            val sample = ((data[i + 1].toInt() shl 8) or (data[i].toInt() and 0xFF)).toShort().toInt()
+            if (sample > SOUND_THRESHOLD || sample < -SOUND_THRESHOLD) return true
+            i += 2
+        }
+        return false
+    }
+
     companion object {
         // 100 ms of 16 kHz mono PCM16 = 3200 bytes.
         private const val FRAME_BYTES = 3200
+        private const val SOUND_THRESHOLD = 500
     }
 }
