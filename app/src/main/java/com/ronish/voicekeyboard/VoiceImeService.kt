@@ -5,7 +5,10 @@ import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -25,6 +28,13 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
     private var pulseAnimator: ValueAnimator? = null
     private var speechClient: SpeechClient? = null
     private var isRecording = false
+    private val repeatHandler = Handler(Looper.getMainLooper())
+    private val backspaceRepeatRunnable = object : Runnable {
+        override fun run() {
+            deleteOnce()
+            repeatHandler.postDelayed(this, BACKSPACE_REPEAT_MS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -41,7 +51,25 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         statusText = view.findViewById(R.id.statusText)
 
         recordButton?.setOnClickListener { onRecordClicked() }
-        backspaceButton?.setOnClickListener { onBackspace() }
+        backspaceButton?.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.isPressed = true
+                    v.alpha = 0.55f
+                    deleteOnce()
+                    repeatHandler.removeCallbacks(backspaceRepeatRunnable)
+                    repeatHandler.postDelayed(backspaceRepeatRunnable, BACKSPACE_INITIAL_DELAY_MS)
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    v.alpha = 1f
+                    repeatHandler.removeCallbacks(backspaceRepeatRunnable)
+                    true
+                }
+                else -> false
+            }
+        }
         enterButton?.setOnClickListener { onEnter() }
         modeButton?.setOnClickListener { onModeClicked() }
         switchKeyboardButton?.setOnClickListener { switchKeyboard() }
@@ -59,6 +87,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        stopBackspaceRepeat()
         speechClient?.cancel()
         updateRecordingUi(false)
         statusText?.text = "Idle"
@@ -66,6 +95,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
 
     override fun onDestroy() {
         stopPulse()
+        stopBackspaceRepeat()
         speechClient?.destroy()
         speechClient = null
         super.onDestroy()
@@ -119,7 +149,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         statusText?.text = "Idle"
     }
 
-    private fun onBackspace() {
+    private fun deleteOnce() {
         val ic = currentInputConnection ?: return
         val selected = ic.getSelectedText(0)
         if (!selected.isNullOrEmpty()) {
@@ -127,6 +157,14 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         } else if (!ic.deleteSurroundingText(1, 0)) {
             ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
             ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+        }
+    }
+
+    private fun stopBackspaceRepeat() {
+        repeatHandler.removeCallbacks(backspaceRepeatRunnable)
+        backspaceButton?.let {
+            it.alpha = 1f
+            it.isPressed = false
         }
     }
 
@@ -220,5 +258,10 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
 
     override fun onError(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    companion object {
+        private const val BACKSPACE_INITIAL_DELAY_MS = 400L
+        private const val BACKSPACE_REPEAT_MS = 60L
     }
 }
