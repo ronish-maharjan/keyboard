@@ -10,18 +10,18 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 
 class VoiceImeService : InputMethodService(), SpeechClient.Listener {
 
-    private var recordButton: Button? = null
-    private var backspaceButton: Button? = null
-    private var enterButton: Button? = null
+    private var recordButton: ImageButton? = null
+    private var backspaceButton: ImageButton? = null
+    private var enterButton: ImageButton? = null
+    private var switchKeyboardButton: ImageButton? = null
     private var modeButton: Button? = null
-    private var switchKeyboardButton: Button? = null
     private var statusText: TextView? = null
-    private var interimText: TextView? = null
     private var pulseAnimator: ValueAnimator? = null
     private var speechClient: SpeechClient? = null
     private var isRecording = false
@@ -36,10 +36,9 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         recordButton = view.findViewById(R.id.recordButton)
         backspaceButton = view.findViewById(R.id.backspaceButton)
         enterButton = view.findViewById(R.id.enterButton)
-        modeButton = view.findViewById(R.id.modeButton)
         switchKeyboardButton = view.findViewById(R.id.switchKeyboardButton)
+        modeButton = view.findViewById(R.id.modeButton)
         statusText = view.findViewById(R.id.statusText)
-        interimText = view.findViewById(R.id.interimText)
 
         recordButton?.setOnClickListener { onRecordClicked() }
         backspaceButton?.setOnClickListener { onBackspace() }
@@ -55,10 +54,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         updateModeLabel()
-        if (!isRecording) {
-            statusText?.text = "Idle"
-            interimText?.text = ""
-        }
+        if (!isRecording) statusText?.text = "Idle"
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -66,7 +62,6 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         speechClient?.cancel()
         updateRecordingUi(false)
         statusText?.text = "Idle"
-        interimText?.text = ""
     }
 
     override fun onDestroy() {
@@ -85,15 +80,14 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
             return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            showErrorAndOpenSetup("Microphone permission is not granted")
+            showErrorAndOpenSetup("Microphone permission needed")
             return
         }
         if (Prefs.getToken(this).isBlank()) {
-            showErrorAndOpenSetup("Voice token is not set")
+            showErrorAndOpenSetup("Voice token needed")
             return
         }
-        statusText?.text = "Connecting…"
-        interimText?.text = ""
+        statusText?.text = "Connecting"
         client.start()
     }
 
@@ -110,8 +104,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
     }
 
     private fun updateModeLabel() {
-        val room = Prefs.getMode(this) == Prefs.MODE_ROOM
-        modeButton?.text = if (room) "Mode: Room (live)" else "Mode: Listen"
+        modeButton?.text = if (Prefs.getMode(this) == Prefs.MODE_ROOM) "Room" else "Listen"
     }
 
     private fun onModeClicked() {
@@ -123,11 +116,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         }
         Prefs.setMode(this, newMode)
         updateModeLabel()
-        statusText?.text = if (newMode == Prefs.MODE_ROOM) {
-            "Mode: Room — live interim text"
-        } else {
-            "Mode: Listen — final text only"
-        }
+        statusText?.text = "Idle"
     }
 
     private fun onBackspace() {
@@ -171,7 +160,8 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         modeButton?.alpha = if (recording) 0.5f else 1f
         if (recording) {
             btn.setBackgroundResource(R.drawable.bg_record_active)
-            btn.text = "■"
+            btn.setImageResource(R.drawable.ic_stop)
+            btn.contentDescription = "Stop recording"
             startPulse()
         } else {
             stopPulse()
@@ -179,21 +169,20 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
             btn.scaleX = 1f
             btn.scaleY = 1f
             btn.setBackgroundResource(R.drawable.bg_record)
-            btn.text = "🎤"
+            btn.setImageResource(R.drawable.ic_mic)
+            btn.contentDescription = "Record"
         }
     }
 
     private fun startPulse() {
         stopPulse()
         val btn = recordButton ?: return
-        pulseAnimator = ValueAnimator.ofFloat(1f, 0.75f, 1f).apply {
-            duration = 900L
+        pulseAnimator = ValueAnimator.ofFloat(1f, 0.82f, 1f).apply {
+            duration = 1100L
             repeatCount = ValueAnimator.INFINITE
             addUpdateListener { anim ->
                 val v = anim.animatedValue as Float
                 btn.alpha = v
-                btn.scaleX = 0.95f + 0.05f * v
-                btn.scaleY = 0.95f + 0.05f * v
             }
             start()
         }
@@ -218,11 +207,10 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
     }
 
     override fun onInterim(text: String) {
-        interimText?.text = text
+        // Minimal UI: live interim text is intentionally not displayed.
     }
 
     override fun onFinal(text: String) {
-        interimText?.text = ""
         commitFinalText(text)
     }
 
@@ -231,7 +219,6 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
     }
 
     override fun onError(message: String) {
-        interimText?.text = ""
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }

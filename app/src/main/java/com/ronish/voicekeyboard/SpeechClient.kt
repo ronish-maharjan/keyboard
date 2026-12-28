@@ -80,7 +80,7 @@ class SpeechClient(
             }
 
             state = State.CONNECTING
-            listener.onStatus("Connecting…")
+            listener.onStatus("Connecting")
             listener.onInterim("")
 
             val request = try {
@@ -101,7 +101,7 @@ class SpeechClient(
                         if (state == State.CONNECTING) {
                             state = State.RECORDING
                             listener.onRecordingChanged(true)
-                            listener.onStatus("Listening…")
+                            listener.onStatus("Listening")
                             startAudio(webSocket)
                         }
                     }
@@ -164,7 +164,7 @@ class SpeechClient(
             if (state != State.RECORDING) return@post
             state = State.STOPPING
             stopAudio()
-            listener.onStatus("Finishing…")
+            listener.onStatus("Finishing")
 
             val ws = webSocket
             if (ws == null) {
@@ -207,17 +207,17 @@ class SpeechClient(
         }
         when (event.optString("type")) {
             "welcome", "ready" -> {
-                if (state == State.RECORDING) listener.onStatus("Listening…")
+                if (state == State.RECORDING) listener.onStatus("Listening")
             }
             "speech_start" -> {
-                if (state == State.RECORDING) listener.onStatus("Hearing you…")
+                if (state == State.RECORDING) listener.onStatus("Listening")
             }
             "interim" -> {
                 val t = event.optString("text")
                 if (t.isNotBlank()) listener.onInterim(t)
             }
             "speech_end" -> {
-                if (state == State.RECORDING) listener.onStatus("Transcribing…")
+                if (state == State.RECORDING) listener.onStatus("Finishing")
             }
             "final" -> {
                 val t = event.optString("text").trim()
@@ -226,7 +226,7 @@ class SpeechClient(
                 if (state == State.STOPPING) {
                     finishStop("Idle")
                 } else if (state == State.RECORDING) {
-                    listener.onStatus("Listening…")
+                    listener.onStatus("Listening")
                 }
             }
             "error" -> {

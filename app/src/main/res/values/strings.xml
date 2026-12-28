@@ -14,5 +14,5 @@
     <string name="token_help">In Termux run: cat ~/pi-speech-stt/voice-token</string>
     <string name="silence_label">Silence before final (seconds, 0.3–2.0)</string>
     <string name="save_settings">Save settings</string>
-    <string name="mode_note">Switch between Room (live interim text) and Listen (final only) using the Mode button at the bottom of the keyboard. Room gives live preview; Listen uses less CPU.</string>
+    <string name="mode_note">Use the button at the bottom of the keyboard to switch between Room and Listen.</string>
 </resources>
