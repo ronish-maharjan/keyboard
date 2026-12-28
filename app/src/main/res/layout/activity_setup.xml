@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0B1020"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="#E8ECF8"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/setup_subtitle"
+            android:textColor="#94A0C0"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/setupStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_key"
+            android:lineSpacingExtra="4dp"
+            android:padding="14dp"
+            android:textColor="#E8ECF8"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/grantMicButton"
+            style="@style/SetupButton"
+            android:text="@string/grant_mic" />
+
+        <Button
+            android:id="@+id/enableKeyboardButton"
+            style="@style/SetupButton"
+            android:text="@string/enable_keyboard" />
+
+        <Button
+            android:id="@+id/switchKeyboardButton"
+            style="@style/SetupButton"
+            android:text="@string/switch_keyboard" />
+
+        <TextView
+            style="@style/FieldLabel"
+            android:layout_marginTop="22dp"
+            android:text="@string/server_url_label" />
+
+        <EditText
+            android:id="@+id/serverUrlInput"
+            style="@style/InputField"
+            android:hint="@string/server_url_hint"
+            android:inputType="textUri" />
+
+        <TextView
+            style="@style/FieldLabel"
+            android:text="@string/token_label" />
+
+        <EditText
+            android:id="@+id/tokenInput"
+            style="@style/InputField"
+            android:fontFamily="monospace"
+            android:hint="@string/token_hint"
+            android:inputType="textVisiblePassword" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/token_help"
+            android:textColor="#5F6D92"
+            android:textSize="12sp" />
+
+        <TextView
+            style="@style/FieldLabel"
+            android:text="@string/silence_label" />
+
+        <EditText
+            android:id="@+id/silenceInput"
+            style="@style/InputField"
+            android:hint="0.8"
+            android:inputType="numberDecimal" />
+
+        <Button
+            android:id="@+id/saveButton"
+            style="@style/SetupButton"
+            android:layout_marginTop="18dp"
+            android:text="@string/save_settings" />
+
+        <TextView
+            android:id="@+id/endpointText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textColor="#94A0C0"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/mode_note"
+            android:textColor="#5F6D92"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
