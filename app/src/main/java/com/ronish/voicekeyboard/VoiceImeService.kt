@@ -20,6 +20,7 @@ import android.widget.Toast
 class VoiceImeService : InputMethodService(), SpeechClient.Listener {
 
     private var recordButton: ImageButton? = null
+    private var readButton: ImageButton? = null
     private var backspaceButton: ImageButton? = null
     private var enterButton: ImageButton? = null
     private var switchKeyboardButton: ImageButton? = null
@@ -44,6 +45,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
     override fun onCreateInputView(): View {
         val view = layoutInflater.inflate(R.layout.keyboard, null)
         recordButton = view.findViewById(R.id.recordButton)
+        readButton = view.findViewById(R.id.readButton)
         backspaceButton = view.findViewById(R.id.backspaceButton)
         enterButton = view.findViewById(R.id.enterButton)
         switchKeyboardButton = view.findViewById(R.id.switchKeyboardButton)
@@ -51,6 +53,7 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         statusText = view.findViewById(R.id.statusText)
 
         recordButton?.setOnClickListener { onRecordClicked() }
+        readButton?.setOnClickListener { onReadClicked() }
         backspaceButton?.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -119,6 +122,20 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         }
         statusText?.text = "Connecting"
         client.start()
+    }
+
+    private fun onReadClicked() {
+        val service = ReadScreenService.instance
+        if (service != null) {
+            service.toggleOrStartSelection()
+            return
+        }
+        Toast.makeText(
+            this,
+            "Enable Voice Keyboard in Accessibility settings to read the screen",
+            Toast.LENGTH_LONG
+        ).show()
+        ReadScreenService.openAccessibilitySettings(this)
     }
 
     private fun showErrorAndOpenSetup(message: String) {
@@ -196,6 +213,8 @@ class VoiceImeService : InputMethodService(), SpeechClient.Listener {
         val btn = recordButton ?: return
         modeButton?.isEnabled = !recording
         modeButton?.alpha = if (recording) 0.5f else 1f
+        readButton?.isEnabled = !recording
+        readButton?.alpha = if (recording) 0.5f else 1f
         if (recording) {
             btn.setBackgroundResource(R.drawable.bg_record_active)
             btn.setImageResource(R.drawable.ic_stop)

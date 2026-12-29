@@ -50,6 +50,11 @@
             android:text="@string/enable_keyboard" />
 
         <Button
+            android:id="@+id/enableAccessibilityButton"
+            style="@style/SetupButton"
+            android:text="@string/enable_accessibility" />
+
+        <Button
             android:id="@+id/switchKeyboardButton"
             style="@style/SetupButton"
             android:text="@string/switch_keyboard" />

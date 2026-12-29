@@ -51,6 +51,15 @@ class SetupActivity : Activity() {
             }
         }
 
+        findViewById<Button>(R.id.enableAccessibilityButton).setOnClickListener {
+            if (ReadScreenService.isEnabled(this)) {
+                Toast.makeText(this, "Screen reading is already enabled", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Select Voice Keyboard under Accessibility", Toast.LENGTH_LONG).show()
+                ReadScreenService.openAccessibilitySettings(this)
+            }
+        }
+
         findViewById<Button>(R.id.switchKeyboardButton).setOnClickListener {
             try {
                 val imm = getSystemService(InputMethodManager::class.java)
@@ -91,12 +100,15 @@ class SetupActivity : Activity() {
             PackageManager.PERMISSION_GRANTED
         val imm = getSystemService(InputMethodManager::class.java)
         val imeOk = imm.enabledInputMethodList.any { it.packageName == packageName }
+        val accessibilityOk = ReadScreenService.isEnabled(this)
         val mode = if (Prefs.getMode(this) == Prefs.MODE_ROOM) "Room (live interim)" else "Listen"
         statusText.text = buildString {
             append("Microphone permission: ")
             append(if (micOk) "granted ✓" else "not granted ✗")
             append("\nKeyboard enabled: ")
             append(if (imeOk) "yes ✓" else "not yet — tap Enable keyboard")
+            append("\nScreen reading (accessibility): ")
+            append(if (accessibilityOk) "enabled ✓" else "not enabled ✗")
             append("\nMode: ")
             append(mode)
         }

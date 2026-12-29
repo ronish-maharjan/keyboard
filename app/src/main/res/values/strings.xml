@@ -6,6 +6,9 @@
     <string name="setup_subtitle">Minimal voice keyboard for the pi-speech STT server.</string>
     <string name="grant_mic">Grant microphone permission</string>
     <string name="enable_keyboard">Enable keyboard (system settings)</string>
+    <string name="enable_accessibility">Enable screen reading (accessibility)</string>
+    <string name="accessibility_label">Voice Keyboard screen reader</string>
+    <string name="accessibility_description">Shows a drag-to-select overlay so Voice Keyboard can read the selected text aloud.</string>
     <string name="switch_keyboard">Switch keyboard</string>
     <string name="server_url_label">Server URL</string>
     <string name="server_url_hint">ws://127.0.0.1:8000</string>
@@ -14,5 +17,5 @@
     <string name="token_help">In Termux run: cat ~/pi-speech-stt/voice-token</string>
     <string name="silence_label">Silence before final (seconds, 0.3–2.0)</string>
     <string name="save_settings">Save settings</string>
-    <string name="mode_note">Use the button at the bottom of the keyboard to switch between Room and Listen.</string>
+    <string name="mode_note">Use the button at the bottom of the keyboard to switch between Room and Listen. The speaker button on the left reads selected screen text aloud using the pi-speech TTS engine.</string>
 </resources>

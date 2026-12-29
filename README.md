@@ -11,7 +11,7 @@ Minimal Android voice keyboard (IME) for the local **pi-speech-stt** server
 │   status / live interim line  │
 │                               │
 │           (  🎤  )            │  tap to record / tap to stop (red + pulsing)
-│                         [ ⌫ ] │  backspace
+│ [ 🔊 ]                  [ ⌫ ] │  read selected screen text / backspace
 │                         [ ⏎ ] │  enter / send
 │                               │
 │        [ Mode: Room ]         │  toggle Room ↔ Listen
@@ -24,6 +24,29 @@ Minimal Android voice keyboard (IME) for the local **pi-speech-stt** server
 - Each `final` transcript is committed to the focused field with a trailing space.
 - The record button changes to a red pulsing stop button while recording.
 - The keyboard stops recording when hidden.
+
+## Screen reading (text to speech)
+
+The speaker button on the left of the keyboard opens a full-screen drag-select
+overlay:
+
+1. Drag a rectangle over the text you want to hear.
+2. Release — **Send** (play) and **Edit** (drag again) buttons appear, plus **X** to cancel.
+3. **Send** extracts the text under the rectangle from the accessibility tree and
+   asks the pi-speech engine (`POST /speak`) to read it aloud. Tap the keyboard's
+   speaker button again to stop playback.
+
+This uses an AccessibilityService, so it must be enabled once:
+**Settings → Accessibility → Voice Keyboard screen reader** (also available from
+the **Enable screen reading (accessibility)** button in the app). Android does
+not allow apps to grant accessibility automatically at install time.
+
+Notes:
+- TTS needs the real Supertonic 3 models. The stock `models/` folder only has
+  zero-filled TTS placeholders, so run the server with `testrun.sh`
+  (`testing-models/`) until real TTS files are placed in `models/`.
+- Text is read from the accessibility tree, so canvas/game/image text is not
+  captured; secure (`FLAG_SECURE`) windows may expose nothing.
 
 ## Setup on the phone
 

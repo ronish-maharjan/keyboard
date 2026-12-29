@@ -46,6 +46,21 @@ object Prefs {
         prefs(context).edit().putString(KEY_SILENCE, value.trim()).apply()
     }
 
+    fun buildHttpBase(context: Context): String {
+        var base = getServerBase(context).trim().trimEnd('/')
+        if (base.startsWith("ws://")) {
+            base = "http://" + base.removePrefix("ws://")
+        } else if (base.startsWith("wss://")) {
+            base = "https://" + base.removePrefix("wss://")
+        }
+        if (base.endsWith("/listen")) {
+            base = base.removeSuffix("/listen")
+        } else if (base.endsWith("/room")) {
+            base = base.removeSuffix("/room")
+        }
+        return base
+    }
+
     fun buildWsUrl(context: Context): String {
         var base = getServerBase(context).trim().trimEnd('/')
         if (base.startsWith("http://")) {

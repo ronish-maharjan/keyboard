@@ -53,6 +53,19 @@
             android:src="@drawable/ic_mic"
             android:stateListAnimator="@null" />
 
+        <ImageButton
+            android:id="@+id/readButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="start|center_vertical"
+            android:background="@drawable/bg_circle"
+            android:backgroundTint="@null"
+            android:contentDescription="Read screen"
+            android:padding="11dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_read"
+            android:stateListAnimator="@null" />
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
